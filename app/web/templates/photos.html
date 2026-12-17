@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Bulk photos{% endblock %}
+{% block content %}
+<h1>Bulk photos</h1>
+<p class="help">
+  Name each picture after the item, then choose many at once. For example <code>32PCS.jpg</code> goes to item
+  <code>32PCS</code>. Capital letters do not matter, and <code>_</code> or <code>-</code> can stand in for a space.
+  Pictures that match nothing are listed so you can rename and try again.
+</p>
+
+<div class="card">
+  <form method="post" action="/ops/photos/upload" enctype="multipart/form-data" class="stack">
+    <input type="file" name="photos" accept="image/*" multiple required />
+    <div class="row gap">
+      <button type="submit" onclick="this.disabled=true;this.textContent='Uploading, please wait…';this.form.submit();">Upload and match</button>
+      <span class="muted small">Up to 60 pictures at a time. Each one is also sent to the website, so it can take a few seconds per picture.</span>
+    </div>
+  </form>
+</div>
+
+{% if report %}
+<div class="card">
+  <h2>Result</h2>
+  <p>
+    <span class="badge ok">{{ report.saved|length }} saved</span>
+    {% if report.not_found %}<span class="badge err">{{ report.not_found|length }} no match</span>{% endif %}
+    {% if report.ambiguous %}<span class="badge err">{{ report.ambiguous|length }} unclear</span>{% endif %}
+    {% if report.bad_type %}<span class="badge err">{{ report.bad_type|length }} wrong type</span>{% endif %}
+    {% if report.errors %}<span class="badge err">{{ report.errors|length }} failed</span>{% endif %}
+    {% if report.skipped %}<span class="badge">{{ report.skipped|length }} left for next time</span>{% endif %}
+  </p>
+  {% if report.site_failed %}
+    <p class="help">{{ report.site_failed }} picture(s) saved here but did not reach the website. They will go up when you re-add them or publish after the website login is set.</p>
+  {% endif %}
+
+  {% for title, rows in [('Saved', report.saved), ('No item with this name', report.not_found), ('More than one item has this name', report.ambiguous), ('Not a picture (use JPG, PNG, WEBP)', report.bad_type), ('Failed', report.errors), ('Not processed, upload again', report.skipped)] %}
+    {% if rows %}
+      <h3>{{ title }}</h3>
+      <ul class="help">
+        {% for row in rows %}<li>{{ row }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  {% endfor %}
+
+  <div class="row gap">
+    <a class="btn secondary" href="/ops/catalogue?view=has_photo&sort=newest">See them in the catalogue</a>
+    <a class="btn secondary" href="/ops/catalogue?view=needs_photo">Still need a photo</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

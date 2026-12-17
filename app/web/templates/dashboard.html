@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block content %}
+
+<h1>What needs doing</h1>
+
+<div class="card">
+  <h2>Fix these first</h2>
+  {% if attention %}
+    <ul class="attention">
+      {% for item in attention %}
+      <li class="{{ item.level }}">
+        <span class="dot"></span>
+        <span class="att-text">
+          {% if item.href %}<a href="{{ item.href }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}
+        </span>
+        {% if item.action %}
+        <form method="post" action="{{ item.action }}" class="att-action">
+          <button type="submit" class="secondary">{{ item.action_label }}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="help">Everything looks fine. Nothing needs fixing right now.</p>
+  {% endif %}
+  <div class="actions">
+    <form method="post" action="/ops/pipeline/sync">
+      <button type="submit" {% if not wc_configured %}disabled title="WooCommerce keys not set in .env"{% endif %}>Pull from Tally and publish ready items</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-4">
+  <a class="card stat link" href="/ops/catalogue?view=needs_photo">
+    <span class="muted">Need a photo</span>
+    <strong>{{ status.needs_photo }}</strong>
+    <span class="muted small">Step 2 · your job</span>
+  </a>
+  <a class="card stat link" href="/ops/catalogue?view=ready">
+    <span class="muted">Ready to publish</span>
+    <strong>{{ status.ready }}</strong>
+    <span class="muted small">Step 3 · one click</span>
+  </a>
+  <a class="card stat link" href="/ops/catalogue?view=published">
+    <span class="muted">Live on website</span>
+    <strong>{{ status.published }}</strong>
+    <span class="muted small">of {{ status.total }} items</span>
+  </a>
+  <a class="card stat link" href="/ops/orders">
+    <span class="muted">Enquiries waiting</span>
+    <strong>{{ status.enquiries }}</strong>
+    <span class="muted small">Step 4 · confirm</span>
+  </a>
+</div>
+
+<div class="card">
+  <h2>The four steps</h2>
+  <ol class="steps">
+    {% for stage in stages %}
+    <li>
+      <span class="step-no">{{ stage.number }}</span>
+      <div>
+        <strong>{{ stage.title }}</strong>
+        <span class="badge">{{ stage.owner }}</span>
+        <p class="help">{{ stage.detail }}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <div class="actions">
+    <form method="post" action="/ops/pipeline/pull">
+      <button type="submit" class="secondary">1 · Pull latest from Tally</button>
+    </form>
+    <a class="btn secondary" href="/ops/catalogue?view=needs_photo">2 · Add photos</a>
+    <a class="btn secondary" href="/ops/photos">2 · Bulk photos</a>
+    <form method="post" action="/ops/pipeline/publish">
+      <button type="submit" class="secondary" {% if not wc_configured %}disabled title="WooCommerce keys not set in .env"{% endif %}>
+        3 · Publish ready items
+      </button>
+    </form>
+  </div>
+  {% if not wc_configured %}
+    <p class="help">Website publishing is off until WooCommerce keys are set. Steps 1 and 2 work now.</p>
+  {% endif %}
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Tally</h2>
+    <p class="help">
+      {% if tally.reachable %}<span class="badge ok">Connected</span>{% else %}<span class="badge err">Not reachable</span>{% endif %}
+      {{ tally.message }}
+    </p>
+    {% if status.last_pull %}
+      <p class="help">Last pull: {{ status.last_pull.message or status.last_pull.status }}</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Website</h2>
+    <p class="help">
+      {% if wc_configured %}<span class="badge ok">Keys set</span>{% else %}<span class="badge">Not configured</span>{% endif %}
+      {% if wp_media_configured %}<span class="badge ok">Photo upload on</span>{% else %}<span class="badge">Photo upload off</span>{% endif %}
+    </p>
+    {% if status.last_publish %}
+      <p class="help">Last publish: {{ status.last_publish.message or status.last_publish.status }}</p>
+    {% endif %}
+    {% if status.failed %}
+      <p class="help"><a href="/ops/catalogue?view=failed">{{ status.failed }} item(s) failed to publish</a></p>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

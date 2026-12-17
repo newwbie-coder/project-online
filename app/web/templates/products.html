@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<h1>Product mirror</h1>
+<p class="help">Local copy of Tally/website SKUs. Photos are managed in WordPress → Products (see Staff guide).</p>
+
+<div class="card">
+  <form method="get" action="/ops/products">
+    <label for="q">Search SKU / name</label>
+    <input id="q" name="q" type="text" value="{{ q or '' }}" />
+    <div class="actions"><button type="submit">Search</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>SKU</th><th>Name</th><th>Qty</th><th>Price</th><th>WC ID</th><th>Group</th></tr>
+    </thead>
+    <tbody>
+      {% for p in products %}
+      <tr>
+        <td><code>{{ p.sku }}</code></td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.qty }}</td>
+        <td>{% if p.price is not none %}{{ p.price }}{% else %}—{% endif %}</td>
+        <td>{{ p.wc_product_id or '—' }}</td>
+        <td class="muted">{{ p.tally_parent or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No products mirrored yet. Run a sync.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

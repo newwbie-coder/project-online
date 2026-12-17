@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Enquiries{% endblock %}
+{% block content %}
+<h1>Enquiries</h1>
+<p class="help">
+  A website enquiry does nothing in Tally until you confirm it here. Confirming creates the
+  sales voucher once — pressing twice will not duplicate it.
+</p>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Order</th><th>Status</th><th>Confirm</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td><strong>{{ o.wc_order_number or o.wc_order_id }}</strong><br /><span class="muted small">{{ o.created_at }}</span></td>
+        <td><span class="badge {% if o.status == 'voucher_posted' %}ok{% elif o.status == 'failed' %}err{% endif %}">{{ o.status }}</span></td>
+        <td>
+          {% if o.status in ['enquiry', 'failed'] %}
+          <form method="post" action="/ops/orders/{{ o.id }}/confirm" class="row gap">
+            <input type="text" name="tally_ledger_name" placeholder="Customer ledger in Tally" required />
+            <button type="submit">Confirm</button>
+          </form>
+          {% else %}
+            <span class="muted small">{{ o.confirmed_by or '—' }}</span>
+          {% endif %}
+        </td>
+        <td class="muted small">{{ o.failure_reason or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No enquiries yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

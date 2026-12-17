@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Share{% endblock %}
+{% block content %}
+
+<h1>{{ share.title }}</h1>
+
+{% if share.ready %}
+  <div class="card">
+    <p class="help">Preview of what will be sent:</p>
+    <pre class="share-preview">{{ share.text }}</pre>
+    <div class="row gap">
+      <a class="btn" href="{{ share.whatsapp_url }}" target="_blank" rel="noopener">Open WhatsApp</a>
+      {% if share.url %}
+        <button type="button" class="secondary" onclick="navigator.clipboard.writeText('{{ share.url }}')">Copy link</button>
+      {% else %}
+        <button type="button" class="secondary" onclick="navigator.clipboard.writeText(document.getElementById('share-text').value)">Copy text</button>
+      {% endif %}
+      <a class="btn secondary" href="/ops/catalogue?{{ back_qs }}">Back to catalogue</a>
+    </div>
+    <textarea id="share-text" class="share-copy" readonly>{{ share.text }}</textarea>
+  </div>
+{% else %}
+  <div class="card">
+    <p class="help">{{ share.note or 'Nothing to share yet.' }}</p>
+    <a class="btn secondary" href="/ops/catalogue?{{ back_qs }}">Back to catalogue</a>
+  </div>
+{% endif %}
+
+{% endblock %}

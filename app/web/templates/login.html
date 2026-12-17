@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="login-wrap card">
+  <h1>{{ business_name }}</h1>
+  <p class="help">Shop desk — add photos, publish the catalogue, confirm enquiries.</p>
+  <form method="post" action="{{ request.base_url }}ops/login">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" autofocus />
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password" enterkeyhint="go" />
+    <div class="actions"><button type="submit" class="login-submit">Sign in</button></div>
+  </form>
+</div>
+{% endblock %}

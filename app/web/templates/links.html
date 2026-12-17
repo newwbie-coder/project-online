@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Links{% endblock %}
+{% block content %}
+<h1>Access links</h1>
+<p class="help">
+  Create a link and send it to a shop. It can be forwarded and opened any number of times.
+  Every new phone must enter its shop name and mobile number first, and that shows up here.
+  Switch a link off to stop everyone who has it.
+</p>
+
+{% if error %}
+  <div class="flash err">{{ error }}</div>
+{% endif %}
+
+<div class="card">
+  <h2>New link</h2>
+  <form method="post" action="/ops/links/new" class="stack">
+    <div class="catalogue-new">
+      <input type="text" name="label" required maxlength="60" placeholder="Name, for example Ravi or Lakshmi Stores" />
+      <button type="submit">Create link</button>
+    </div>
+    {% if catalogues %}
+    <div>
+      <span class="muted small">Show only these catalogues (leave all unticked to show everything):</span>
+      <div class="cat-checks">
+        {% for c in catalogues %}
+          <label class="cat-check"><input type="checkbox" name="catalogue_ids" value="{{ c.id }}" /> {{ c.name }}{% if not c.wc_category_id %} <span class="muted small">(not published yet)</span>{% endif %}</label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+{% if links %}
+<div class="card tight row gap">
+  <input type="text" id="visitor-search" placeholder="Search shop name or mobile across all links…" />
+  <a class="btn secondary" href="/ops/links/visitors.csv">Download all shops (spreadsheet)</a>
+</div>
+
+  {% for link in links %}
+  <div class="card link-card">
+    <h2>
+      {{ link.label }}
+      <span class="badge">{{ link.visitors|length }} shop{% if link.visitors|length != 1 %}s{% endif %}</span>
+      {% if link.slugs %}<span class="badge">Only: {{ link.catalogue_names|join(', ') }}</span>{% else %}<span class="badge ok">Everything</span>{% endif %}
+    </h2>
+    <label>Link</label>
+    <input type="text" readonly value="{{ link.url }}" onclick="this.select()" />
+    <div class="row gap">
+      <input type="text" class="send-to" inputmode="numeric" maxlength="16" placeholder="Shop mobile, if you have it" />
+      <button type="button" class="send-wa" data-url="{{ link.url }}">Send on WhatsApp</button>
+      <form method="post" action="/ops/links/revoke" onsubmit="return confirm('Switch off this link? Phones using it will lose access.');">
+        <input type="hidden" name="token" value="{{ link.token }}" />
+        <button type="submit" class="secondary">Switch off</button>
+      </form>
+    </div>
+
+    {% if catalogues %}
+    <details class="link-edit">
+      <summary>Change what this link can see</summary>
+      <form method="post" action="/ops/links/catalogues" class="stack">
+        <input type="hidden" name="token" value="{{ link.token }}" />
+        <div class="cat-checks">
+          {% for c in catalogues %}
+            <label class="cat-check"><input type="checkbox" name="catalogue_ids" value="{{ c.id }}" {% if c.slug in link.slug_set %}checked{% endif %} /> {{ c.name }}</label>
+          {% endfor %}
+        </div>
+        <p class="muted small">Nothing ticked means this link shows everything.</p>
+        <button type="submit" class="secondary">Save</button>
+      </form>
+    </details>
+    {% endif %}
+
+    {% if link.visitors %}
+    <table class="visitors">
+      <tr><th>Shop</th><th>Mobile</th><th>Opened</th><th></th></tr>
+      {% for person in link.visitors %}
+      <tr data-search="{{ (person.shop ~ ' ' ~ person.mobile)|lower }}">
+        <td>{{ person.shop }}</td>
+        <td>{{ person.mobile }}</td>
+        <td>{{ person.when }}</td>
+        <td>{% if person.wa|length >= 11 %}<a class="btn secondary small-btn" href="https://wa.me/{{ person.wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="muted small">No shop has opened this link yet.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% elif not error %}
+  <div class="card"><p class="help">No links yet. Create one above.</p></div>
+{% endif %}
+
+<script>
+document.querySelectorAll(".send-wa").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var box = btn.parentElement.querySelector(".send-to");
+    var digits = ((box && box.value) || "").replace(/\D/g, "");
+    if (digits.length === 10) { digits = "91" + digits; }
+    var text = encodeURIComponent(
+      "Bunty Balloon House catalogue:\n" + btn.getAttribute("data-url")
+      + "\n\nOpen the link and enter your shop name and mobile number to view it."
+    );
+    var url = digits.length >= 11
+      ? "https://wa.me/" + digits + "?text=" + text
+      : "https://api.whatsapp.com/send?text=" + text;
+    window.open(url, "_blank", "noopener");
+  });
+});
+var search = document.getElementById("visitor-search");
+if (search) {
+  search.addEventListener("input", function () {
+    var needle = search.value.trim().toLowerCase();
+    document.querySelectorAll("table.visitors tr[data-search]").forEach(function (row) {
+      row.style.display = !needle || row.getAttribute("data-search").indexOf(needle) !== -1 ? "" : "none";
+    });
+  });
+}
+</script>
+{% endblock %}

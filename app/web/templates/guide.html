@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+<h1>How this works</h1>
+
+<div class="card">
+  <h2>Your daily job (2 things)</h2>
+  <ol class="help">
+    <li><strong>Catalogue → Need photo.</strong> Tap <em>Add photo</em>, take or pick a picture, type one line of description, press <strong>Mark ready</strong>.</li>
+    <li><strong>Enquiries.</strong> When a customer enquiry arrives, check it, type the customer’s Tally ledger name, press <strong>Confirm</strong>.</li>
+  </ol>
+  <p class="help">That is all. You never type SKU, price or stock — Tally sends those.</p>
+</div>
+
+<div class="card">
+  <h2>Faster ways to work</h2>
+  <ul class="help">
+    <li><strong>Today → Fix these first</strong> lists what needs attention, with a button next to each. <strong>Pull from Tally and publish</strong> does both in one press.</li>
+    <li><strong>Photos</strong> takes many pictures at once. Name each file after the item, like <code>32PCS.jpg</code>.</li>
+    <li>In <strong>Catalogue</strong>, use the filter box (no price, out of stock, no description, no tags, changed since publish) and the sort box to work through a list.</li>
+    <li>Tick items to <strong>add or remove tags and catalogues, mark ready, publish selected, hide or show again</strong> in one go.</li>
+    <li><strong>Hide</strong> takes an item off the website without deleting it. <strong>Show again</strong> then <strong>Publish</strong> brings it back.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Access links</h2>
+  <ol class="help">
+    <li><strong>Links → Create link.</strong> Name it after the salesperson or the shop. Tick catalogues to limit what that link can see.</li>
+    <li>Type the shop's mobile if you have it, then press <strong>Send on WhatsApp</strong>. Or copy the link.</li>
+    <li>When a new phone opens it, they enter their shop name and mobile number. That list appears under the link.</li>
+  </ol>
+  <p class="help">The same link works any number of times, and it can be forwarded. Switch it off to stop everyone who has it.</p>
+</div>
+
+<div class="card">
+  <h2>What the four steps mean</h2>
+  <table>
+    <tr><td><strong>1 Pull</strong></td><td>Computer reads Tally: SKU, name, price, stock.</td></tr>
+    <tr><td><strong>2 Photo</strong></td><td>You add picture + description here.</td></tr>
+    <tr><td><strong>3 Publish</strong></td><td>Manager presses publish; ready items go to the website.</td></tr>
+    <tr><td><strong>4 Confirm</strong></td><td>Website enquiry → you confirm → Tally sales voucher.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Rules that protect the shop</h2>
+  <ul class="help">
+    <li>An enquiry <strong>never</strong> makes a Tally voucher on its own.</li>
+    <li>Publishing never overwrites a photo or description you typed.</li>
+    <li>Nothing goes live unless someone pressed <strong>Mark ready</strong>.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>If something looks wrong</h2>
+  <ul class="help">
+    <li>Prices missing → Tally price level in settings must match the company (this one uses WHOLESALE).</li>
+    <li>Photo saved but not on website → WordPress application password not set yet.</li>
+    <li>Check <a href="/ops/activity">Activity</a> for the last pull/publish result.</li>
+  </ul>
+</div>
+{% endblock %}

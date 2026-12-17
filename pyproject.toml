@@ -1,0 +1,13 @@
+[project]
+name = "tally-woocommerce-platform"
+version = "0.1.0"
+description = "Reusable Tally Prime 7 ↔ WooCommerce integration (isolated per-business deployments)"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100

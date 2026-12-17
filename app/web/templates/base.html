@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Shop desk{% endblock %} · {{ business_name }}</title>
+  <link rel="stylesheet" href="/static/ops.css" />
+</head>
+<body>
+  <div class="shell">
+    {% if actor %}
+    <header class="topbar">
+      <div class="brand">
+        {{ business_name }}
+        <small>Shop desk · signed in as {{ actor }}</small>
+      </div>
+      <nav class="nav">
+        <a href="/ops/" class="{% if request.url.path == '/ops/' %}active{% endif %}">Today</a>
+        <a href="/ops/catalogue" class="{% if '/ops/catalogue' in request.url.path %}active{% endif %}">Catalogue</a>
+        <a href="/ops/photos" class="{% if '/ops/photos' in request.url.path %}active{% endif %}">Photos</a>
+        <a href="/ops/links" class="{% if '/ops/links' in request.url.path %}active{% endif %}">Links</a>
+        <a href="/ops/orders" class="{% if '/ops/orders' in request.url.path %}active{% endif %}">Enquiries</a>
+        <a href="/ops/activity" class="{% if '/ops/activity' in request.url.path %}active{% endif %}">Activity</a>
+        <a href="/ops/guide" class="{% if '/ops/guide' in request.url.path %}active{% endif %}">Help</a>
+        <a href="/ops/logout">Sign out</a>
+      </nav>
+    </header>
+    {% endif %}
+
+    {% set msg = request.query_params.get('msg') %}
+    {% if flash %}
+      <div class="flash {{ flash.kind }}">{{ flash.message }}</div>
+    {% elif msg %}
+      <div class="flash {{ request.query_params.get('kind', 'ok') }}">{{ msg }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

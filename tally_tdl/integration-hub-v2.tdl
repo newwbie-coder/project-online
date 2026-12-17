@@ -1,0 +1,123 @@
+;;=====================================================================
+;; Integration Hub v2 - Stock quantity + selected price level
+;;
+;; Reports (request via XML Export TYPE=Data):
+;;   Integration Hub Stock Qty     NAME + QTY for every stock item
+;;   Integration Hub Stock Price   NAME + QTY + RATE for one price level
+;;
+;; Pass the price level as STATICVARIABLES:
+;;   <TSHPRICELEVEL>WHOLESALE</TSHPRICELEVEL>
+;;   <SVPRICELEVEL>WHOLESALE</SVPRICELEVEL>
+;;
+;; Default level is WHOLESALE (override from the app).
+;;=====================================================================
+
+[Variable: TSHPriceLevel]
+    Type : String
+
+[System: Variable]
+    TSHPriceLevel : "WHOLESALE"
+
+[System: Formula]
+    TSHWantedLevel   : $$LowerCase:##TSHPriceLevel
+    TSHIsWantedLevel : $$IsEmpty:@@TSHWantedLevel OR ($$LowerCase:$PriceLevel = @@TSHWantedLevel)
+
+
+;;---------------------------------------------------------------------
+;; All stock items: name + closing qty
+;;---------------------------------------------------------------------
+
+[Collection: IH Stock Items]
+    Type  : Stock Item
+    Fetch : Name, ClosingBalance
+
+[Report: Integration Hub Stock Qty]
+    Form : IH Qty Form
+
+[Form: IH Qty Form]
+    Part   : IH Qty Part
+    XMLTAG : "IHSTOCKQTY"
+
+[Part: IH Qty Part]
+    Lines  : IH Qty Line
+    Repeat : IH Qty Line : IH Stock Items
+    Scroll : Vertical
+    XMLTAG : "ROWS"
+
+[Line: IH Qty Line]
+    Fields : IH Qty Name, IH Qty Value
+    XMLTAG : "IHITEM"
+
+[Field: IH Qty Name]
+    Use        : Name Field
+    Set as     : $Name
+    Set Always : Yes
+    XMLTAG     : "NAME"
+
+[Field: IH Qty Value]
+    Use        : Name Field
+    Set as     : $$String:$ClosingBalance
+    Set Always : Yes
+    XMLTAG     : "QTY"
+
+
+;;---------------------------------------------------------------------
+;; Price rows: walk FullPriceList, keep owner stock name + first slab rate
+;;---------------------------------------------------------------------
+
+[Collection: IH Price Rows]
+    Source Collection : IH Stock Items
+    Walk              : FullPriceList
+    Filter            : TSHIsWantedLevel
+    Fetch             : Date, PriceLevel, PriceLevelList
+    Compute           : StkName : $$OwnerName
+    Compute           : StkQty  : $$String:$$Owner:ClosingBalance
+    Compute           : StkRate : $$CollectionField:$Rate:1:PriceLevelList
+
+[Report: Integration Hub Stock Price]
+    Form     : IH Price Form
+    Variable : TSHPriceLevel
+
+[Form: IH Price Form]
+    Part   : IH Price Part
+    XMLTAG : "IHSTOCKPRICE"
+
+[Part: IH Price Part]
+    Lines  : IH Price Line
+    Repeat : IH Price Line : IH Price Rows
+    Scroll : Vertical
+    XMLTAG : "ROWS"
+
+[Line: IH Price Line]
+    Fields : IH Price Name, IH Price Qty, IH Price Level, IH Price Date, IH Price Rate
+    XMLTAG : "IHITEM"
+
+[Field: IH Price Name]
+    Use        : Name Field
+    Set as     : $StkName
+    Set Always : Yes
+    XMLTAG     : "NAME"
+
+[Field: IH Price Qty]
+    Use        : Name Field
+    Set as     : $StkQty
+    Set Always : Yes
+    XMLTAG     : "QTY"
+
+[Field: IH Price Level]
+    Use        : Name Field
+    Set as     : $PriceLevel
+    Set Always : Yes
+    XMLTAG     : "PRICELEVEL"
+
+[Field: IH Price Date]
+    Use        : Name Field
+    Set as     : $$String:$Date:UniversalDate
+    Set Always : Yes
+    XMLTAG     : "DATE"
+
+[Field: IH Price Rate]
+    Use        : Name Field
+    Set as     : $StkRate
+    Set Always : Yes
+    XMLTAG     : "RATE"

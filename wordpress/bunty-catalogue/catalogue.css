@@ -1,0 +1,126 @@
+/* Bunty Catalogue Mode: enquiry button, enquiry box, floating WhatsApp.
+   Page look (palette, cards, hero) lives in the theme's Global Styles. */
+
+a.bunty-enquire,
+.wp-block-button .wp-block-button__link.wp-element-button.bunty-enquire,
+.wp-block-button__link.bunty-enquire,
+.woocommerce a.button.bunty-enquire {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #1fa855 !important;
+  color: #fff !important;
+  border: 2px solid #1fa855 !important;
+  border-radius: 999px !important;
+  padding: 0.6rem 1.1rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+a.bunty-enquire:hover,
+.wp-block-button .wp-block-button__link.wp-element-button.bunty-enquire:hover,
+.wp-block-button__link.bunty-enquire:hover {
+  background: #178a45 !important;
+  border-color: #178a45 !important;
+  transform: translateY(-1px);
+  box-shadow: none !important;
+}
+
+.wc-block-product .wp-block-button .bunty-enquire {
+  width: 100%;
+}
+
+.bunty-enquire-box {
+  margin: 1.25rem 0 1.5rem;
+  padding: 1.1rem 1.2rem;
+  border: 2px solid #f1dcb4;
+  background: #ffebc2;
+  border-radius: 20px;
+}
+
+.bunty-enquire-box .bunty-enquire {
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  font-size: 1.05rem;
+}
+
+.bunty-note {
+  margin: 0.75rem 0 0;
+  color: #5a5470;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.bunty-wa-float {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #1fa855;
+  color: #fff !important;
+  padding: 0.8rem 1.15rem;
+  border-radius: 999px;
+  text-decoration: none !important;
+  box-shadow: 0 10px 24px rgba(28, 25, 20, 0.22);
+  font-weight: 700;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.bunty-wa-float svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.bunty-wa-float:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+  .bunty-wa-float span {
+    display: none;
+  }
+
+  .bunty-wa-float {
+    padding: 0.85rem;
+  }
+}
+
+/* Cart page: send the whole cart on WhatsApp */
+.bunty-cart-wa { margin: 1rem 0 0; }
+.bunty-cart-wa .bunty-cart-wa__btn {
+  display: block;
+  width: 100%;
+  padding: 0.95rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #1ea952;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(30, 169, 82, 0.28);
+}
+.bunty-cart-wa .bunty-cart-wa__btn:hover { background: #178f44; }
+.bunty-cart-wa .bunty-cart-wa__btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* No coupons: this is a quote-by-WhatsApp catalogue */
+.wc-block-components-totals-coupon,.wp-block-woocommerce-cart-order-summary-coupon-form-block{display:none!important}
+
+/* Search stays in the header. The theme's floating search button is hidden. */
+.is-style-sticky-bottom{display:none!important}
+.bunty-header .wp-block-woocommerce-product-search{width:min(100%,640px);margin:12px auto 2px}
+.bunty-header .wc-block-product-search__label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.bunty-header .wc-block-product-search__fields{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--b-line,#F1DCB4);border-radius:999px;padding:4px 4px 4px 16px;box-shadow:0 4px 14px rgba(43,37,64,.05)}
+.bunty-header .wc-block-product-search__field{flex:1;min-width:0;border:0!important;background:transparent!important;font:inherit;font-size:1rem;padding:.6rem 0;outline:none;box-shadow:none!important}
+.bunty-header .wc-block-product-search__button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;border:0!important;border-radius:50%!important;background:var(--b-red,#FF4D6D)!important;color:#fff!important;padding:0!important;cursor:pointer}
+.bunty-header .wc-block-product-search__button svg{fill:#fff}

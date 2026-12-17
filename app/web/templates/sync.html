@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sync{% endblock %}
+{% block content %}
+<h1>Tally → website sync</h1>
+<p class="help">Pulls stock quantities (and prices when the TDL price report is loaded). Dry-run never writes to WooCommerce.</p>
+
+<div class="card">
+  <form method="post" action="/ops/sync">
+    <label><input type="checkbox" name="dry_run" value="1" checked /> Dry-run only</label>
+    <label><input type="checkbox" name="incremental" value="1" /> Incremental (skip unchanged)</label>
+    <div class="actions">
+      <button type="submit">Run sync now</button>
+      <a class="btn secondary" href="/ops/sync">Refresh</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Recent runs</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Mode</th><th>Status</th><th>Created</th><th>Updated</th><th>Failed</th><th>Message</th></tr>
+    </thead>
+    <tbody>
+      {% for r in runs %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td>{{ r.mode }}{% if r.dry_run %} · dry{% endif %}</td>
+        <td>{{ r.status }}</td>
+        <td>{{ r.created_count }}</td>
+        <td>{{ r.updated_count }}</td>
+        <td>{{ r.failed_count }}</td>
+        <td class="muted">{{ r.message or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">No sync runs yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

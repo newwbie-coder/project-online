@@ -1,0 +1,139 @@
+;;=====================================================================
+;; Toy Shop Automation Hub - TallyPrime export reports
+;;
+;; Adds two small, purpose-built reports to the TallyPrime XML gateway
+;; (port 9000) so the hub never has to ask Tally for a heavy export:
+;;
+;;   Report: Toy Hub Stock Chart       item name + closing quantity
+;;   Report: Toy Hub Cash Price List   item name + Cash Sales rate
+;;
+;; Both are requested as a plain XML data export, e.g.
+;;
+;;   <ENVELOPE>
+;;    <HEADER>
+;;     <VERSION>1</VERSION>
+;;     <TALLYREQUEST>Export</TALLYREQUEST>
+;;     <TYPE>Data</TYPE>
+;;     <ID>Toy Hub Stock Chart</ID>
+;;    </HEADER>
+;;    ...
+;;   </ENVELOPE>
+;;
+;; Each report walks the stock item list exactly once and emits one short
+;; line per row. Nothing here re-scans the catalogue per line.
+;;=====================================================================
+
+
+;;---------------------------------------------------------------------
+;; Which price level the price report returns. The hub passes this in
+;; STATICVARIABLES as <TSHPRICELEVEL>; it defaults to CASH SALES.
+;;---------------------------------------------------------------------
+
+[Variable: TSHPriceLevel]
+    Type : String
+
+[System: Variable]
+    TSHPriceLevel : "CASH SALES"
+
+[System: Formula]
+    TSHWantedLevel   : $$LowerCase:##TSHPriceLevel
+    TSHIsWantedLevel : $$IsEmpty:@@TSHWantedLevel OR ($$LowerCase:$PriceLevel = @@TSHWantedLevel)
+
+
+;;---------------------------------------------------------------------
+;; Stock chart: name + closing quantity, nothing else.
+;;---------------------------------------------------------------------
+
+[Collection: TSH Stock Items]
+    Type  : Stock Item
+    Fetch : Name, ClosingBalance
+
+[Report: Toy Hub Stock Chart]
+    Form : TSH Stock Form
+
+[Form: TSH Stock Form]
+    Part   : TSH Stock Part
+    XMLTAG : "TOYHUBSTOCK"
+
+[Part: TSH Stock Part]
+    Lines  : TSH Stock Line
+    Repeat : TSH Stock Line : TSH Stock Items
+    Scroll : Vertical
+    XMLTAG : ""
+
+[Line: TSH Stock Line]
+    Fields : TSH Stock Name, TSH Stock Qty
+    XMLTAG : "TSHITEM"
+
+[Field: TSH Stock Name]
+    Use        : Name Field
+    Set as     : $Name
+    Set Always : Yes
+    XMLTAG     : "NAME"
+
+[Field: TSH Stock Qty]
+    Use        : Name Field
+    Set as     : $$String:$ClosingBalance
+    Set Always : Yes
+    XMLTAG     : "QTY"
+
+
+;;---------------------------------------------------------------------
+;; Price list: one row per stock item that carries a rate for the
+;; requested price level.
+;;
+;; A stock item stores its price list as FullPriceList entries, one per
+;; (effective date, price level), each holding a PriceLevelList of qty
+;; slabs. This collection flattens to the FullPriceList entries and
+;; keeps only the requested level; the rate is the first (base) slab.
+;; When an item has several dated entries for the level, every one is
+;; emitted with its DATE and the hub keeps the most recent.
+;;---------------------------------------------------------------------
+
+[Collection: TSH Price Rows]
+    Source Collection : TSH Stock Items
+    Walk              : FullPriceList
+    Filter            : TSHIsWantedLevel
+    Fetch             : Date, PriceLevel
+
+[Report: Toy Hub Cash Price List]
+    Form     : TSH Price Form
+    Variable : TSHPriceLevel
+
+[Form: TSH Price Form]
+    Part   : TSH Price Part
+    XMLTAG : "TOYHUBPRICELIST"
+
+[Part: TSH Price Part]
+    Lines  : TSH Price Line
+    Repeat : TSH Price Line : TSH Price Rows
+    Scroll : Vertical
+    XMLTAG : ""
+
+[Line: TSH Price Line]
+    Fields : TSH Price Name, TSH Price Level, TSH Price Date, TSH Price Rate
+    XMLTAG : "TSHPRICE"
+
+[Field: TSH Price Name]
+    Use        : Name Field
+    Set as     : $..Name
+    Set Always : Yes
+    XMLTAG     : "NAME"
+
+[Field: TSH Price Level]
+    Use        : Name Field
+    Set as     : $PriceLevel
+    Set Always : Yes
+    XMLTAG     : "PRICELEVEL"
+
+[Field: TSH Price Date]
+    Use        : Name Field
+    Set as     : $$String:$Date:UniversalDate
+    Set Always : Yes
+    XMLTAG     : "DATE"
+
+[Field: TSH Price Rate]
+    Use        : Name Field
+    Set as     : $$String:$$CollectionField:$Rate:1:PriceLevelList
+    Set Always : Yes
+    XMLTAG     : "RATE"

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Catalogue{% endblock %}
+{% block content %}
+
+{% set keep = '' %}
+{% if q %}{% set keep = keep ~ '&q=' ~ (q|urlencode) %}{% endif %}
+{% if catalogue_id %}{% set keep = keep ~ '&catalogue_id=' ~ catalogue_id %}{% endif %}
+{% if flag %}{% set keep = keep ~ '&flag=' ~ flag %}{% endif %}
+{% if sort and sort != 'sku' %}{% set keep = keep ~ '&sort=' ~ sort %}{% endif %}
+
+<h1>Catalogue</h1>
+<p class="help">
+  Name, price and stock come from Tally. You add photo, description, catalogues and tags,
+  then press <strong>Ready</strong>. Nothing goes on the website until you publish.
+</p>
+
+<div class="card tight">
+  <div class="tabs">
+    {% set tabs = [('needs_photo','Need photo'),('has_photo','Has photo'),('ready','Ready'),('published','Live'),('failed','Problems'),('hidden','Hidden'),('all','All')] %}
+    {% for key, label in tabs %}
+      <a href="/ops/catalogue?view={{ key }}{{ keep }}"
+         class="tab {% if view == key %}active{% endif %}">{{ label }}{% if key == 'hidden' and hidden_total %} ({{ hidden_total }}){% endif %}</a>
+    {% endfor %}
+  </div>
+
+  <form method="get" action="/ops/catalogue" class="searchbar catalogue-filters">
+    <input type="hidden" name="view" value="{{ view }}" />
+    <select name="catalogue_id" onchange="this.form.submit()">
+      <option value="">All catalogues</option>
+      {% for c in catalogues %}
+        <option value="{{ c.id }}" {% if catalogue_id == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="flag" onchange="this.form.submit()" title="Show only items that need attention">
+      {% for key, label in flags %}
+        <option value="{{ key }}" {% if flag == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" onchange="this.form.submit()" title="Sort order">
+      {% for key, label in sorts %}
+        <option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ q }}" placeholder="Search SKU or name…" />
+    <button type="submit">Search</button>
+  </form>
+
+  <form method="post" action="/ops/catalogue/new" class="row gap catalogue-new">
+    <input type="hidden" name="view" value="{{ view }}" />
+    <input type="hidden" name="q" value="{{ q }}" />
+    <input type="hidden" name="page" value="{{ page }}" />
+    <input type="hidden" name="catalogue_id" value="{{ catalogue_id }}" />
+    <input type="text" name="name" placeholder="New catalogue name" required />
+    <button type="submit" class="secondary">Create catalogue</button>
+  </form>
+
+  {% if selected_catalogue %}
+  <div class="share-row">
+    {% if share and share.ready %}
+      <a class="btn" href="{{ share.whatsapp_url }}" target="_blank" rel="noopener">Share {{ selected_catalogue.name }} on WhatsApp</a>
+      <button type="button" class="secondary" onclick="navigator.clipboard.writeText('{{ share.url }}')">Copy link</button>
+      <a class="muted small" href="{{ share.url }}" target="_blank" rel="noopener">{{ share.url }}</a>
+    {% else %}
+      <p class="muted small">{{ share.note if share else 'Publish this catalogue once before sharing a live link.' }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <p class="muted small">
+    {{ total }} item(s) in this list
+    {% if flag or q or catalogue_id %}· <a href="/ops/catalogue?view={{ view }}">clear filters</a>{% endif %}
+  </p>
+</div>
+
+<form method="post" action="/ops/catalogue/bulk" id="bulk-form">
+  <input type="hidden" name="view" value="{{ view }}" />
+  <input type="hidden" name="q" value="{{ q }}" />
+  <input type="hidden" name="page" value="{{ page }}" />
+  <input type="hidden" name="catalogue_id" value="{{ catalogue_id }}" />
+  <input type="hidden" name="flag" value="{{ flag }}" />
+  <input type="hidden" name="sort" value="{{ sort }}" />
+
+  <div class="card tight selection-bar">
+    <label class="check-all"><input type="checkbox" id="select-all" /> Select page</label>
+    <span class="muted small" id="picked-count">0 selected</span>
+
+    <select name="target_catalogue_id">
+      <option value="">Catalogue…</option>
+      {% for c in catalogues %}
+        <option value="{{ c.id }}">{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" name="action" value="add_to_catalogue" class="secondary">Add to</button>
+    <button type="submit" name="action" value="remove_from_catalogue" class="secondary">Remove from</button>
+
+    <input type="text" name="tags_text" class="bulk-tags" placeholder="Tags: red, latex" />
+    <button type="submit" name="action" value="add_tags" class="secondary">Add tags</button>
+    <button type="submit" name="action" value="remove_tags" class="secondary">Remove tags</button>
+
+    <button type="submit" name="action" value="mark_ready">Mark ready</button>
+    <button type="submit" name="action" value="unmark_ready" class="secondary">Undo ready</button>
+    <button type="submit" name="action" value="publish_selected">Publish selected</button>
+    <button type="submit" name="action" value="hide" class="secondary" onclick="return confirm('Hide the selected items from the website?');">Hide</button>
+    <button type="submit" name="action" value="show" class="secondary">Show again</button>
+    <button type="submit" name="action" value="share_selected" class="secondary">Share selected</button>
+  </div>
+
+  <div class="cards">
+    {% for p in products %}
+    {% set membership = product_catalogue_ids(p) %}
+    <article class="product {% if p.publish_state == 'hidden' %}is-hidden{% endif %}">
+      <label class="pick">
+        <input type="checkbox" name="product_ids" value="{{ p.id }}" class="pick-box" />
+      </label>
+      <div class="photo">
+        {% if p.primary_image_path %}
+          <img src="/ops/media/{{ p.id }}" alt="{{ p.sku }}" loading="lazy" />
+        {% else %}
+          <div class="photo-empty">No photo</div>
+        {% endif %}
+      </div>
+
+      <div class="product-body">
+        <h3 title="{{ p.name }}">{{ p.name }}</h3>
+        {% if p.name != p.sku %}<p class="muted small" title="Exact Tally name, used when billing">Tally: {{ p.sku }}</p>{% endif %}
+        <p class="muted small">
+          {% if p.price is not none and p.price > 0 %}₹{{ '%.2f'|format(p.price) }}{% else %}<span class="warn-text">no price</span>{% endif %}
+          · {% if p.qty|int <= 0 %}<span class="warn-text">out of stock</span>{% else %}stock {{ p.qty|int }}{% endif %}
+          {% if p.tally_parent %}· {{ p.tally_parent }}{% endif %}
+        </p>
+
+        <div class="row">
+          <label class="file-btn">
+            <input form="photo-{{ p.id }}" type="file" name="photo" accept="image/*" capture="environment" onchange="document.getElementById('photo-{{ p.id }}').submit()" />
+            <span>{% if p.primary_image_path %}Replace photo{% else %}Add photo{% endif %}</span>
+          </label>
+        </div>
+
+        <div class="stack card-fields">
+          <textarea form="save-{{ p.id }}" name="description" rows="2" placeholder="Short description for customers">{{ p.description or '' }}</textarea>
+          <input form="save-{{ p.id }}" type="text" name="tags" value="{{ p.tags or '' }}" placeholder="Tags: red, latex, 12inch" />
+          {% if catalogues %}
+          <div class="cat-checks">
+            {% for c in catalogues %}
+              <label class="cat-check">
+                <input form="save-{{ p.id }}" type="checkbox" name="catalogue_ids" value="{{ c.id }}" {% if c.id in membership %}checked{% endif %} />
+                {{ c.name }}
+              </label>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="muted small">Create a catalogue above to assign this item.</p>
+          {% endif %}
+          <div class="row gap">
+            <button form="save-{{ p.id }}" type="submit" name="action" value="save" class="secondary">Save</button>
+            {% if p.publish_state == 'published' %}
+              <span class="badge ok">Live</span>
+              <button form="save-{{ p.id }}" type="submit" name="action" value="unlist" class="secondary">Unlist</button>
+              <button form="save-{{ p.id }}" type="submit" name="action" value="hide" class="secondary">Hide</button>
+            {% elif p.publish_state == 'ready' %}
+              <span class="badge">{% if p.wc_product_id %}Changed{% else %}Ready{% endif %}</span>
+              <button form="save-{{ p.id }}" type="submit" name="action" value="unlist" class="secondary">Undo</button>
+            {% elif p.publish_state == 'hidden' %}
+              <span class="badge">Hidden</span>
+              <button form="save-{{ p.id }}" type="submit" name="action" value="ready">Show again</button>
+            {% else %}
+              <button form="save-{{ p.id }}" type="submit" name="action" value="ready">Mark ready</button>
+            {% endif %}
+          </div>
+          {% if p.publish_error %}<p class="err-text small">{{ p.publish_error }}</p>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <div class="card"><p class="help">Nothing here. Pull from Tally on the Today page, or change the tab or filters.</p></div>
+    {% endfor %}
+  </div>
+</form>
+
+{% for p in products %}
+<form id="photo-{{ p.id }}" method="post" action="/ops/catalogue/{{ p.id }}/photo" enctype="multipart/form-data" hidden>
+  <input type="hidden" name="view" value="{{ view }}" />
+  <input type="hidden" name="q" value="{{ q }}" />
+  <input type="hidden" name="page" value="{{ page }}" />
+  <input type="hidden" name="catalogue_id" value="{{ catalogue_id }}" />
+  <input type="hidden" name="flag" value="{{ flag }}" />
+  <input type="hidden" name="sort" value="{{ sort }}" />
+</form>
+<form id="save-{{ p.id }}" method="post" action="/ops/catalogue/{{ p.id }}/save" hidden>
+  <input type="hidden" name="view" value="{{ view }}" />
+  <input type="hidden" name="q" value="{{ q }}" />
+  <input type="hidden" name="page" value="{{ page }}" />
+  <input type="hidden" name="catalogue_id" value="{{ catalogue_id }}" />
+  <input type="hidden" name="flag" value="{{ flag }}" />
+  <input type="hidden" name="sort" value="{{ sort }}" />
+</form>
+{% endfor %}
+
+{% if pages > 1 %}
+<div class="card pager">
+  {% if page > 1 %}<a class="btn secondary" href="/ops/catalogue?view={{ view }}{{ keep }}&page={{ page - 1 }}">Previous</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn secondary" href="/ops/catalogue?view={{ view }}{{ keep }}&page={{ page + 1 }}">Next</a>{% endif %}
+</div>
+{% endif %}
+
+<script>
+  const selectAll = document.getElementById('select-all');
+  const counter = document.getElementById('picked-count');
+  function refreshCount() {
+    const n = document.querySelectorAll('.pick-box:checked').length;
+    if (counter) { counter.textContent = n + ' selected'; }
+  }
+  if (selectAll) {
+    selectAll.addEventListener('change', () => {
+      document.querySelectorAll('.pick-box').forEach((el) => { el.checked = selectAll.checked; });
+      refreshCount();
+    });
+  }
+  document.querySelectorAll('.pick-box').forEach((el) => el.addEventListener('change', refreshCount));
+</script>
+
+{% endblock %}

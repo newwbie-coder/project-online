@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h1>Activity</h1>
+<p class="help">Every Tally pull and website publish is recorded here.</p>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>When</th><th>Step</th><th>Result</th><th>New</th><th>Updated</th><th>Failed</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for r in runs %}
+      <tr>
+        <td class="muted small">{{ r.started_at }}</td>
+        <td>{% if r.direction == 'tally_to_local' %}Pull from Tally{% elif r.direction == 'local_to_wc' %}Publish to website{% else %}{{ r.direction }}{% endif %}{% if r.dry_run %} <span class="badge">test</span>{% endif %}</td>
+        <td>{{ r.status }}</td>
+        <td>{{ r.created_count }}</td>
+        <td>{{ r.updated_count }}</td>
+        <td>{{ r.failed_count }}</td>
+        <td class="muted small">{{ r.message or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">No activity yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
